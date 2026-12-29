@@ -1,6 +1,7 @@
 # Cloud rendering on GitHub Actions
 
-**Status: built and simulated on one machine. Not yet run on GitHub.**
+**Status: tested on GitHub on 30 December 2026. The 42-second sample (2 runners) succeeded in about 4.5 minutes.**
+Longer videos have not been run yet, so the estimates below are still estimates.
 
 ## How it works
 Add a folder `jobs/<name>/` (lower case, digits, hyphens) and push:
