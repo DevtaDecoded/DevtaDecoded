@@ -1,0 +1,10 @@
+node_modules/
+.bundle/
+projects/
+jobs/*/cache/
+jobs/*/chunk/
+jobs/*/preview/
+jobs/*/*.mp4
+library_render.log
+*.tmp.*
+__pycache__/

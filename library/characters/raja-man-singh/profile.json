@@ -1,0 +1,12 @@
+{
+ "id": "raja-man-singh",
+ "version": 1,
+ "face": "artistic interpretation, not a verified likeness",
+ "source": "Built in Blender from the MakeHuman base mesh (CC0) with procedural clothing, armour and hair.",
+ "licence": "base mesh CC0",
+ "clothing": "red turban, beard, brass breast plate, pale skirt",
+ "period": "1550–1614",
+ "extra": [
+  "elephant.png: 'African Elephant Bull' by AnimalAnimator.com, CC BY 4.0 (African species adapted)"
+ ]
+}

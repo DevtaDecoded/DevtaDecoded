@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentary Engine</title>
+<style>
+:root{--bg:#081120;--card:#101d33;--gold:#d4a853;--ink:#f0e4c8;--mut:#9fb0c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Noto Sans Devanagari",sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 80px}h1{color:var(--gold);margin:0 0 4px}h2{font-size:17px;color:var(--gold);margin:0 0 10px}
+section{background:var(--card);border:1px solid #223457;border-radius:10px;padding:18px;margin-top:16px}
+input,textarea,select{width:100%;background:#0b1628;color:var(--ink);border:1px solid #2b4068;border-radius:6px;padding:9px;font:inherit}textarea{min-height:150px}
+button{background:var(--gold);color:#1a0f08;border:0;border-radius:6px;padding:10px 18px;font:600 15px system-ui;cursor:pointer;margin-top:10px}button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)}button:disabled{opacity:.45;cursor:default}
+.mut{color:var(--mut);font-size:13px}.warn{color:#ffc078}.err{color:#ff8a80}
+.shot{display:grid;grid-template-columns:240px 1fr;gap:14px;padding:12px 0;border-top:1px solid #223457}.shot img{width:240px;aspect-ratio:16/9;background:#050b16;border-radius:6px}
+@media(max-width:640px){.shot{grid-template-columns:1fr}.shot img{width:100%}}
+progress{width:100%;height:14px;margin-top:10px}video{width:100%;margin-top:10px;border-radius:8px}
+.hits{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.hit{width:170px;font-size:12px}.hit img{width:170px;height:120px;object-fit:cover}
+</style></head><body><main>
+<h1>Documentary Engine</h1><div class="mut">Script + voiceover in, documentary out. Every documentary is its own project.</div>
+<section><h2>Project</h2><select id="list"></select><input id="title" placeholder="Title of a new documentary" style="margin-top:8px"><button id="create">New project</button></section>
+<section><h2>Step 1 · Hindi script</h2><textarea id="script" placeholder="पूरी स्क्रिप्ट यहाँ पेस्ट करें"></textarea><input type="file" id="scriptFile" accept=".txt" style="margin-top:8px"></section>
+<section><h2>Step 2 · Voiceover</h2><input type="file" id="voice" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac"><div class="mut" id="voiceState"></div><div class="mut" style="margin-top:10px">Background music (optional, only music you are licensed to use)</div><input type="file" id="music" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac"></section>
+<section><h2>Step 3 · Analyse</h2>
+<select id="mode"><option value="offline">Offline: free, recognises names and places in the library</option><option value="assisted">Assisted: free, paste one request into a chat assistant</option><option value="api">Automatic AI: needs your own paid API key</option></select>
+<div id="assist" hidden><button class="alt" id="copy">Copy the request</button><textarea id="reply" placeholder="Paste the assistant's JSON reply here"></textarea></div>
+<button id="go">ANALYSE DOCUMENTARY</button><div id="summary"></div></section>
+<section><h2>Steps 4–5 · Scene-by-scene preview</h2><button class="alt" id="prev">Make preview pictures</button><progress id="pp" hidden></progress><div id="shots" class="mut">Analyse first.</div></section>
+<section><h2>Step 6 · Render</h2><button id="render">Render final documentary</button><div class="mut">If it stops part way, press it again: finished scenes are reused.</div><progress id="rp" hidden></progress><div id="out"></div></section>
+<section><h2>Character library</h2><div id="lib" class="mut"></div>
+<div style="margin-top:10px"><select id="who"></select><input id="newName" placeholder="…or a new character: Hindi name" style="margin-top:8px"><input id="newEn" placeholder="English name" style="margin-top:8px"></div>
+<div class="mut" style="margin-top:8px">Add your own picture (a transparent PNG stands in the scene; a JPG appears as a framed reference):</div><input type="file" id="art" accept=".png,.jpg,.jpeg,.webp">
+<button class="alt" id="find">Search Wikimedia Commons (needs internet)</button><div class="hits" id="hits"></div></section>
+<div id="msg" class="err"></div></main>
+<script>
+const $=id=>document.getElementById(id);let pid=null,timer=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(u,o){const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+const act=f=>async e=>{$("msg").textContent="";try{await f(e)}catch(x){$("msg").textContent=x.message;scrollTo(0,document.body.scrollHeight)}};
+const need=()=>{if(!pid)throw new Error("Create or choose a project first")};
+async function projects(sel){const l=await api("/api/projects");$("list").innerHTML='<option value="">Choose a project…</option>'+l.map(p=>`<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.id)})</option>`).join("");if(sel){$("list").value=sel;await open_(sel)}}
+async function open_(id){pid=id||null;clearInterval(timer);$("out").innerHTML="";$("summary").innerHTML="";$("shots").textContent="Analyse first.";$("script").value="";$("voiceState").textContent="";if(!pid)return;
+ const p=await api("/api/projects/"+pid);$("script").value=p.script;$("voiceState").textContent=p.hasVoice?"A voiceover is uploaded.":"No voiceover yet.";if(p.storyboard)show(p.storyboard);if(p.hasVideo)video();if(p.job&&["queued","running"].includes(p.job.state))watch(p.job.what)}
+function video(){$("out").innerHTML=`<video controls src="/api/projects/${pid}/video?${Date.now()}"></video><div><a style="color:var(--gold)" download="${pid}.mp4" href="/api/projects/${pid}/video">Download MP4</a></div>`}
+function show(sb,thumbs){$("summary").innerHTML=`<p>${sb.sentences} sentences · ${sb.scenes.length} shots · ${sb.duration.toFixed(1)} s</p>`+sb.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join("")+(sb.missing.length?`<p class="warn">Missing: ${sb.missing.map(esc).join("; ")}</p>`:"");
+ $("shots").innerHTML=sb.scenes.map((s,i)=>`<div class="shot">${thumbs?`<img src="/api/projects/${pid}/thumb/${esc(thumbs[i])}">`:'<img alt="">'}<div><b>${i+1}. ${esc(s.template)}</b> <span class="mut">${s.start.toFixed(1)}–${s.end.toFixed(1)} s · ${esc(s.camera)} · ${esc(s.why)}</span><div>${esc(s.narration)}</div><div class="mut">${esc([...s.characters,...s.places].join(", "))}</div>${s.confidence<.5?'<div class="warn">Check timing</div>':""}${s.missing.length?`<div class="warn">${s.missing.map(esc).join("; ")}</div>`:""}</div></div>`).join("")}
+function watch(what){const bar=$(what==="preview"?"pp":"rp");bar.hidden=false;clearInterval(timer);timer=setInterval(act(async()=>{const j=await api(`/api/projects/${pid}/job`);bar.max=j.total||1;bar.value=j.done||0;if(j.state==="done"||j.state==="error"){clearInterval(timer);bar.hidden=true;if(j.state==="error")throw new Error(j.error);if(what==="preview")show((await api("/api/projects/"+pid)).storyboard,j.files);else video()}}),1500)}
+$("list").onchange=act(e=>open_(e.target.value));
+$("create").onclick=act(async()=>{const r=await api("/api/projects",{method:"POST",body:JSON.stringify({title:$("title").value})});await projects(r.id)});
+$("scriptFile").onchange=act(async e=>{$("script").value=await e.target.files[0].text()});
+async function upload(kind,el){need();const f=el.files[0];if(!f)return;await api(`/api/projects/${pid}/${kind}?ext=${f.name.split(".").pop()}`,{method:"PUT",body:f});if(kind==="voice")$("voiceState").textContent="Uploaded "+f.name}
+$("voice").onchange=act(e=>upload("voice",e.target));$("music").onchange=act(e=>upload("music",e.target));
+$("mode").onchange=()=>$("assist").hidden=$("mode").value!=="assisted";
+const saveScript=()=>api(`/api/projects/${pid}/script`,{method:"PUT",body:$("script").value});
+$("copy").onclick=act(async()=>{need();await saveScript();const r=await api(`/api/projects/${pid}/request`);await navigator.clipboard.writeText(r.text);$("copy").textContent="Copied"});
+$("go").onclick=act(async()=>{need();await saveScript();$("go").disabled=true;try{show(await api(`/api/projects/${pid}/analyse`,{method:"POST",body:JSON.stringify({mode:$("mode").value,reply:$("reply").value})}));await library()}finally{$("go").disabled=false}});
+$("prev").onclick=act(async()=>{need();await api(`/api/projects/${pid}/preview`,{method:"POST"});watch("preview")});
+$("render").onclick=act(async()=>{need();await api(`/api/projects/${pid}/render`,{method:"POST"});watch("render")});
+let chars=[];
+async function library(){const l=await api("/api/library");chars=l.characters;$("lib").innerHTML=`${l.places} places known. Characters with artwork: <b>${chars.filter(c=>c.art).map(c=>esc(c.name)).join(", ")||"none"}</b>. Without artwork: ${chars.filter(c=>!c.art).map(c=>esc(c.name)).join(", ")}`;$("who").innerHTML='<option value="">Choose a character…</option>'+chars.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
+function who(){const c=chars.find(x=>x.id===$("who").value);const name=c?c.name:$("newName").value.trim(),en=c?c.en:$("newEn").value.trim();const id=c?c.id:en.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!name||!id)throw new Error("Choose a character, or give both names for a new one");return new URLSearchParams({id,name,en})}
+$("art").onchange=act(async e=>{const f=e.target.files[0];const q=who();q.set("ext",f.name.split(".").pop());await api("/api/art?"+q,{method:"POST",body:f});await library();e.target.value=""});
+$("find").onclick=act(async()=>{const q=who();const hits=await api("/api/search?q="+encodeURIComponent(q.get("en")));$("hits").innerHTML=hits.length?"":"No freely licensed images found.";hits.forEach(h=>{const d=document.createElement("div");d.className="hit";d.innerHTML=`<img src="${esc(h.url)}"><div>${esc(h.licence)} · ${esc(h.author)}</div><a style="color:var(--gold)" target="_blank" rel="noopener" href="${esc(h.page)}">source</a><br><button>Use</button>`;d.querySelector("button").onclick=act(async()=>{q.set("from","search");await api("/api/art?"+q,{method:"POST",body:JSON.stringify(h)});await library()});$("hits").append(d)})});
+act(async()=>{await projects();await library()})();
+</script></body></html>

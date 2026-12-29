@@ -1,0 +1,12 @@
+{
+ "id": "maharana-pratap",
+ "version": 1,
+ "face": "artistic interpretation, not a verified likeness",
+ "source": "Built in Blender from the MakeHuman base mesh (CC0) with procedural clothing, armour and hair.",
+ "licence": "base mesh CC0",
+ "clothing": "saffron turban, chain mail with breast plate, orange skirt, spear and round shield",
+ "period": "1540–1597",
+ "extra": [
+  "gallop_*: horse 'Bay Horse' by vinish.dev, CC BY 4.0"
+ ]
+}

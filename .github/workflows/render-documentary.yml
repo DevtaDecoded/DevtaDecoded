@@ -1,0 +1,155 @@
+name: Render documentary
+
+on:
+  push:
+    paths: ["jobs/*/script.txt", "jobs/*/voice.*", "jobs/*/music.*", "jobs/*/reply.json", "jobs/*/render.txt"]
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Folder name under jobs/"
+        required: true
+      max_runners:
+        description: "Most runners to use at once (GitHub Free allows 20 jobs)"
+        default: "20"
+
+permissions:
+  contents: read
+
+env:
+  DOC_ENGINE_PROJECTS: ${{ github.workspace }}/jobs
+  DOC_ENGINE_BROWSER: bundled
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      project: ${{ steps.pick.outputs.project }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      parallel: ${{ steps.plan.outputs.parallel }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Choose the project
+        id: pick
+        env:
+          ASKED: ${{ inputs.project }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$ASKED" ]; then p="$ASKED"; else
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git rev-parse HEAD~1 2>/dev/null || git hash-object -t tree /dev/null)
+            p=$(git diff --name-only --diff-filter=d "$BEFORE" HEAD -- jobs | cut -d/ -f2 | sort -u)
+          fi
+          if [ "$(printf '%s\n' "$p" | grep -c .)" != "1" ]; then echo "::error::Expected exactly one project in this push, got: $p"; exit 1; fi
+          case "$p" in *[!a-z0-9-]*) echo "::error::Bad project name"; exit 1;; esac
+          echo "project=$p" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Analyse and plan
+        id: plan
+        env:
+          PROJECT: ${{ steps.pick.outputs.project }}
+          MAX: ${{ inputs.max_runners || '20' }}
+        run: node cloud/ci.mjs plan "$PROJECT" "$MAX"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan
+          path: |
+            jobs/${{ steps.pick.outputs.project }}/storyboard.json
+            jobs/${{ steps.pick.outputs.project }}/plan.json
+            jobs/${{ steps.pick.outputs.project }}/knowledge/*.json
+          retention-days: 1
+          overwrite: true
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.remotion
+          key: browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx remotion browser ensure
+      - uses: actions/download-artifact@v8
+        with:
+          name: plan
+          path: jobs/${{ needs.plan.outputs.project }}
+      - name: Restore finished scenes
+        uses: actions/cache/restore@v6
+        with:
+          path: jobs/${{ needs.plan.outputs.project }}/cache
+          key: scenes-${{ needs.plan.outputs.project }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: scenes-${{ needs.plan.outputs.project }}-${{ matrix.shard }}-
+      - name: Render this block of scenes
+        env:
+          PROJECT: ${{ needs.plan.outputs.project }}
+          SHARD: ${{ matrix.shard }}
+        run: node cloud/ci.mjs shard "$PROJECT" "$SHARD"
+      - name: Keep finished scenes, even if something failed
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: jobs/${{ needs.plan.outputs.project }}/cache
+          key: scenes-${{ needs.plan.outputs.project }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chunk-${{ matrix.shard }}
+          path: jobs/${{ needs.plan.outputs.project }}/chunk/*.mp4
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  merge:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: plan
+          path: jobs/${{ needs.plan.outputs.project }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: chunk-*
+          path: jobs/${{ needs.plan.outputs.project }}/cache
+          merge-multiple: true
+      - name: Join scenes, add the voiceover, verify every frame
+        env:
+          PROJECT: ${{ needs.plan.outputs.project }}
+        run: node cloud/ci.mjs merge "$PROJECT" "$RUNNER_TEMP/$PROJECT.mp4"
+      - name: Upload the final video
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.project }}-video
+          path: ${{ runner.temp }}/${{ needs.plan.outputs.project }}.mp4
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+      - name: Show the download link
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          echo "**Download (sign in to GitHub first):** $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Expires 7 days from now. Re-run this workflow to make it again." >> "$GITHUB_STEP_SUMMARY"

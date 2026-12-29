@@ -1,0 +1,19 @@
+[
+ {"id":"maharana-pratap","name":"महाराणा प्रताप","en":"Maharana Pratap","aliases":["महाराणा प्रताप","महाराणा प्रताप सिंह","राणा प्रताप","प्रताप","Maharana Pratap","Rana Pratap"],"role":"मेवाड़ के शासक","period":"1540–1597","side":"mewar"},
+ {"id":"akbar","name":"अकबर","en":"Akbar","aliases":["अकबर","बादशाह अकबर","सम्राट अकबर","Akbar"],"role":"मुग़ल बादशाह","period":"1542–1605","side":"mughal"},
+ {"id":"raja-man-singh","name":"राजा मान सिंह","en":"Raja Man Singh I","aliases":["राजा मान सिंह","राजा मानसिंह","मान सिंह","मानसिंह","Man Singh"],"role":"आमेर के राजा, मुग़ल सेनापति","period":"1550–1614","side":"mughal"},
+ {"id":"chetak","name":"चेतक","en":"Chetak","aliases":["चेतक","Chetak"],"role":"महाराणा प्रताप का घोड़ा","period":"16वीं सदी","rider":"maharana-pratap"},
+ {"id":"prithviraj-chauhan","name":"पृथ्वीराज चौहान","en":"Prithviraj Chauhan","aliases":["पृथ्वीराज चौहान","पृथ्वीराज तृतीय","Prithviraj Chauhan"],"role":"चौहान शासक","period":"12वीं सदी"},
+ {"id":"rana-sanga","name":"राणा सांगा","en":"Rana Sanga","aliases":["राणा सांगा","महाराणा संग्राम सिंह","राणा संग्राम सिंह","Rana Sanga"],"role":"मेवाड़ के शासक","period":"16वीं सदी"},
+ {"id":"rana-kumbha","name":"राणा कुम्भा","en":"Rana Kumbha","aliases":["राणा कुम्भा","राणा कुंभा","महाराणा कुम्भा","महाराणा कुंभा","Rana Kumbha"],"role":"मेवाड़ के शासक","period":"15वीं सदी"},
+ {"id":"bappa-rawal","name":"बप्पा रावल","en":"Bappa Rawal","aliases":["बप्पा रावल","बापा रावल","Bappa Rawal"],"role":"गुहिल वंश","period":"8वीं सदी"},
+ {"id":"rani-padmini","name":"रानी पद्मिनी","en":"Rani Padmini","aliases":["रानी पद्मिनी","पद्मावती","Rani Padmini"],"role":"चित्तौड़ की रानी (परंपरा के अनुसार)","period":"14वीं सदी"},
+ {"id":"bhama-shah","name":"भामाशाह","en":"Bhama Shah","aliases":["भामाशाह","भामा शाह","Bhama Shah"],"role":"मेवाड़ के मंत्री","period":"16वीं सदी"},
+ {"id":"ashoka","name":"सम्राट अशोक","en":"Ashoka","aliases":["सम्राट अशोक","अशोक","Ashoka"],"role":"मौर्य सम्राट","period":"तीसरी सदी ई.पू."},
+ {"id":"chandragupta-maurya","name":"चंद्रगुप्त मौर्य","en":"Chandragupta Maurya","aliases":["चंद्रगुप्त मौर्य","चन्द्रगुप्त मौर्य"],"role":"मौर्य साम्राज्य के संस्थापक","period":"चौथी सदी ई.पू."},
+ {"id":"chanakya","name":"चाणक्य","en":"Chanakya","aliases":["चाणक्य","कौटिल्य"],"role":"आचार्य","period":"चौथी सदी ई.पू."},
+ {"id":"shivaji","name":"छत्रपति शिवाजी महाराज","en":"Shivaji","aliases":["छत्रपति शिवाजी","शिवाजी महाराज","शिवाजी"],"role":"मराठा साम्राज्य के संस्थापक","period":"17वीं सदी"},
+ {"id":"krishna","name":"श्रीकृष्ण","en":"Krishna","aliases":["श्रीकृष्ण","श्री कृष्ण","भगवान कृष्ण","कृष्ण"],"role":"पौराणिक"},
+ {"id":"arjuna","name":"अर्जुन","en":"Arjuna","aliases":["अर्जुन"],"role":"पौराणिक"},
+ {"id":"bhishma","name":"भीष्म पितामह","en":"Bhishma","aliases":["भीष्म पितामह","भीष्म"],"role":"पौराणिक"}
+]
