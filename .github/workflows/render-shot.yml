@@ -1,0 +1,83 @@
+name: Render 3D shot
+
+on:
+  push:
+    paths: ["cinema/render.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Blender (as a Python module)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install bpy==5.3.1 numpy
+      - name: Render every 20th frame
+        run: python cinema/ridge.py frames ${{ matrix.shard }} 20 out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frames-${{ matrix.shard }}
+          path: |
+            out/*.png
+            out/*.sun
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  video:
+    needs: frames
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg
+          pip install numpy pillow
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: frames-*
+          path: out
+          merge-multiple: true
+      - name: Sound, grading and encode
+        run: |
+          python cinema/sound.py sound.wav
+          python cinema/post.py out sound.wav ridge.mp4
+          test "$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 ridge.mp4)" = 144
+      - uses: actions/upload-artifact@v7
+        id: up
+        with:
+          name: ridge-video
+          path: ridge.mp4
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+      - name: Keep the latest copy on the "preview" branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir p && cp ridge.mp4 p/ && cd p
+          git init -q -b preview
+          git add ridge.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest rendered shot"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" preview
+      - run: echo "Download ${{ steps.up.outputs.artifact-url }}" >> "$GITHUB_STEP_SUMMARY"
