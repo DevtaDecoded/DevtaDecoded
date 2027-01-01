@@ -400,11 +400,16 @@ def setup(name, fg):
         a = elephant()
         h = mahout(a)
         base = h.rig.matrix_basis.copy()
+        hip = (h.world("upperleg01.L") + h.world("upperleg01.R")) / 2
 
         def update(t):
             ele_pose(a, "02_Walk", t * 30, (0, 0, 0))
-            k = min(1.0, max(0.0, (t - 2.1) / 1.4))
-            h.rig.matrix_basis = base @ Matrix.Rotation(1.25 * k * k, 4, "Y")  # the mahout slips sideways
+            slump = min(1.0, max(0.0, (t - 2.1) / 0.25))
+            k = min(1.0, max(0.0, (t - 2.3) / 1.2))
+            # thrown clear of the ear first, then gravity takes him (never through the elephant)
+            off = Vector((2.7 * (1 - (1 - k) ** 2), 0.15 * k, 0.45 * math.sin(math.pi * min(1.0, k * 1.6)) - 3.6 * k * k))
+            roll = Matrix.Rotation(0.18 * slump + 1.9 * k, 4, "Y")
+            h.rig.matrix_basis = Matrix.Translation(hip + off) @ roll @ Matrix.Translation(-hip) @ base
             bpy.context.view_layer.update()
             TRACK.append(h.world("spine02"))
         return update
