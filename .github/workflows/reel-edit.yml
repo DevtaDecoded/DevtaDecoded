@@ -1,0 +1,54 @@
+name: Reel - edit final video
+
+on:
+  push:
+    paths: ["reel/edit.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg
+          pip install numpy pillow
+      - run: echo "RUN=$(cat reel/edit.txt)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: shot-*
+          path: frames
+          merge-multiple: true
+          run-id: ${{ env.RUN }}
+          github-token: ${{ github.token }}
+      - name: Edit and encode
+        run: |
+          python cinema/reelpost.py frames reel/text reel/mix.m4a Ram_Prasad_Reel.mp4
+          test "$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 Ram_Prasad_Reel.mp4)" = 2548
+      - uses: actions/upload-artifact@v7
+        id: up
+        with:
+          name: ram-prasad-reel
+          path: Ram_Prasad_Reel.mp4
+          compression-level: 0
+          retention-days: 30
+          overwrite: true
+      - name: Keep the latest copy on the "preview" branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir p && cp Ram_Prasad_Reel.mp4 p/ && cd p
+          git init -q -b preview
+          git add Ram_Prasad_Reel.mp4
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Latest rendered video"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" preview
+      - run: echo "Download ${{ steps.up.outputs.artifact-url }}" >> "$GITHUB_STEP_SUMMARY"
