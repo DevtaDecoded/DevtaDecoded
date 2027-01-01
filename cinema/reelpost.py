@@ -190,7 +190,7 @@ def frame(i):
         if k:
             img = img * (1 - k) + colr * k * np.array([1.0, 0.86, 0.62], np.float32)
 
-    g = np.random.default_rng(i).normal(0, 0.010, (H, W)).astype(np.float32)[..., None]
+    g = np.random.default_rng(i).normal(0, 0.006, (H, W)).astype(np.float32)[..., None]
     img = np.clip(img + g, 0, 1)
     cue = next((c for c in cached("cues", lambda: json.load(open(os.path.join(TX, "cues.json")))) if c[0] <= t < c[1]), None)
     ending = t >= 82.6
@@ -235,8 +235,8 @@ def main():
         sys.exit("missing shots: %s" % missing)
     n = int(round(DUR * FPS))
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
-                            "-i", sys.argv[3], "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "14M",
-                            "-bufsize", "28M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", "%.3f" % (n / FPS),
+                            "-i", sys.argv[3], "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "8800k",
+                            "-bufsize", "14M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", "%.3f" % (n / FPS),
                             "-movflags", "+faststart", sys.argv[4]], stdin=subprocess.PIPE)
     with Pool(os.cpu_count(), init, (fr, tx)) as pool:
         for k in range(0, n, 240):
