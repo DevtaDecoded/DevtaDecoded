@@ -1,0 +1,38 @@
+name: Reel - render 3D frames
+
+on:
+  push:
+    paths: ["reel/render.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22, s23]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Blender (as a Python module)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install bpy==5.3.1 numpy
+      - run: python cinema/reel.py ${{ matrix.shot }} out/${{ matrix.shot }} | grep --line-buffered -E "FRAME|SHOTDONE|Error|Trace|line [0-9]|WARNING empty"
+        shell: bash
+      - run: test -f out/${{ matrix.shot }}/meta.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shot-${{ matrix.shot }}
+          path: out
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
