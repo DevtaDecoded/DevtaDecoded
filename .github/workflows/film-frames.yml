@@ -1,0 +1,47 @@
+name: Film - render 3D frames
+
+on:
+  push:
+    paths: ["film/render.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: echo "chunks=$(python3 cinema/filmchunks.py film/render.txt)" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Blender (as a Python module)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install bpy==5.3.1 numpy
+      - run: python cinema/film.py ${{ matrix.shot }} out/${{ matrix.shot }} --frames ${{ matrix.a }}:${{ matrix.b }} | grep --line-buffered -E "FRAME|SHOTDONE|Error|Trace|line [0-9]|WARNING empty"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: film-${{ matrix.shot }}-${{ matrix.a }}
+          path: out
+          compression-level: 0
+          retention-days: 5
+          overwrite: true
