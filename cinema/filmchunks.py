@@ -2,7 +2,7 @@
 import json, sys
 from filmplan import SHOTS, frames_of
 
-want = open(sys.argv[1]).read().split()
+want = " ".join(l for l in open(sys.argv[1]) if not l.startswith("#")).split()
 names = list(SHOTS) if want[0] == "all" else want
 out = []
 for n in names:

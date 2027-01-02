@@ -276,6 +276,9 @@ def pose(a, action, frame, pos=(0, 0, 0), face=0.0, bends=()):
         if b in a.rig.pose.bones:
             a.rig.pose.bones[b].matrix_basis.identity()
     reel.ele_pose(a, action, frame, pos, face)
+    # Rendering re-evaluates the clip and would wipe anything added on top of it, so let go of the clip:
+    # the bones keep the pose they are in, and the bends below survive into the picture.
+    a.rig.animation_data.action = None
     for bone, axis, deg in bends:
         pb = a.rig.pose.bones[bone]
         pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(math.radians(deg), 4, axis)
@@ -491,29 +494,29 @@ def build_shot(name):
 
         def update(t):
             k = ss((t - 0.15) / 0.7) * (1 - ss((t - 2.2) / 0.8))
-            pose(e, "01_Idle", 90 + t * 30, bends=nod(-16 * k) + trunk_curl(150 * k, 4, 16))
+            pose(e, "01_Idle", 90 + t * 30, bends=nod(-14 * k) + trunk_curl(-75 * k, 2, 7) + trunk_curl(-85 * k, 8, 12))
         S.update(update=update, keys=[K(26, 11.5, 0.5, (0, -1.2, 2.5), 55), K(14, 7.2, 1.0, (0, -1.7, 2.9), 68)], fstop=2.0)
 
     elif name in ("b01", "b02", "mem", "n01"):   # Maharana Pratap and Ramprasad
         valley("dusk" if name == "mem" else "dawn", seed=9)
         e = ramprasad(False)
-        h = pratap(0.24, -3.08, 162, "R")
+        h = pratap(-0.17, -4.42, 180, "R")   # clear of the tusk tips (y = -3.4)
         flags = mewar_flags(((-5.0, 3.5), (5.2, 5.0))) if name == "n01" else []
 
         def update(t):
             k = ss(t / 1.6)
             # the trunk tip comes up to meet his hand, the head dips towards him
-            pose(e, "01_Idle", 40 + t * 16, bends=nod(9 * k) + trunk_curl(-52 * k, 3, 10) + trunk_curl(70 * k, 11, 16) + lids(0.35 * ss((t - 1.2) / 0.8)))
+            pose(e, "01_Idle", 40 + t * 16, bends=nod(4 * k) + trunk_curl(-32 * k, 2, 7) + trunk_curl(-85 * k, 8, 12) + lids(0.35 * ss((t - 1.2) / 0.8)))
             for i, f in enumerate(flags):
                 f.update(t + i)
         if name == "b01":
-            keys = [K(-66, 13.5, 1.8, (0.1, -2.0, 2.0), 50), K(-52, 10.5, 1.5, (0.15, -2.4, 1.9), 55)]
+            keys = [K(-68, 14.5, 1.8, (0.0, -2.7, 2.0), 50), K(-56, 11.5, 1.5, (0.0, -3.2, 1.85), 55)]
         elif name == "b02":
-            keys = [K(74, 7.4, 1.5, (0.1, -2.7, 1.8), 65), K(62, 5.6, 1.75, (0.1, -2.85, 1.9), 72)]
+            keys = [K(84, 8.6, 1.5, (0, -3.4, 1.8), 65), K(72, 6.8, 1.7, (0, -3.6, 1.85), 72)]
         elif name == "mem":
-            keys = [K(-74, 9.0, 1.4, (0.1, -2.7, 2.0), 58), K(-66, 8.0, 1.5, (0.1, -2.8, 2.05), 62)]
+            keys = [K(-82, 10.0, 1.4, (0, -3.4, 1.9), 58), K(-74, 9.0, 1.5, (0, -3.5, 1.95), 62)]
         else:
-            keys = [K(-40, 9.5, 1.0, (0.1, -2.2, 2.0), 52), K(-24, 22.0, 5.5, (0, -0.5, 2.6), 40)]
+            keys = [K(-50, 11.0, 1.1, (0, -3.0, 1.9), 52), K(-30, 23.0, 5.5, (0, -1.0, 2.6), 40)]
         S.update(update=update, keys=keys, fstop=1.8 if name in ("b02", "mem") else 2.8)
 
     elif name == "c01":                     # two armies
@@ -557,7 +560,7 @@ def build_shot(name):
         speed = 6.0
         path = lambda s: V((0, 7.0 - s * speed, 0))
         men = Army(MUGHAL, "#e2d6bb", (5, 6), grid((-7.5, -6.0, -4.5), (-11, -8, -5, -2, 1, 4)), 0)
-        own = Army(RAJPUT, RAJPUT, (2, 3), grid((-3.4, 3.4), (2, 6, 9)), 0)
+        own = Army(RAJPUT, RAJPUT, (2, 3), grid((-3.4,), (2, 6, 9)), 0)
 
         def update(t):
             p = path(t)
@@ -635,7 +638,7 @@ def build_shot(name):
         e = ramprasad(False)
 
         def update(t):
-            pose(e, "05_Attack", 20 + t * 34, bends=nod(5))
+            pose(e, "01_Idle", 30 + t * 24, bends=nod(11) + lids(0.18))
         S.update(update=update, keys=[K(48, 7.0, 2.3, (0.25, -1.9, 2.6), 78), K(38, 5.6, 2.5, (0.28, -2.0, 2.65), 88)], fstop=1.4)
 
     elif name in ("g01", "g02"):            # Gajraj and Ranmadar
